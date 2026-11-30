@@ -10,8 +10,45 @@ import {
 } from './effects';
 import {pointerAt, VirtualPointer} from './ProductDemo';
 
-export const AD = {width: 1080, height: 1920, fps: 30, intro: 66, outro: 96};
-const CARD = {width: 984, height: 680, x: 48, y: 600, radius: 30};
+export const AD = {fps: 30, intro: 66, outro: 96};
+
+/**
+ * Layouts per output format. Positions are composition pixels. `lift` says where a lifted
+ * payoff lands: below the card (vertical has room) or centred over it.
+ */
+export const FORMATS = {
+  vertical: {
+    label: '9:16', width: 1080, height: 1920,
+    card: {x: 48, y: 600, width: 984, height: 680, radius: 30},
+    caption: {y: 330, size: 78, width: 940},
+    headline: {y: 880, size: 92, width: 940},
+    tagline: {y: 880, size: 96, width: 940},
+    cta: {y: 1150, size: 44},
+    logo: {hero: {x: 540, y: 700, scale: 2.3}, small: {x: 540, y: 180, scale: 1.15}, end: {x: 540, y: 700, scale: 2.5}},
+    lift: {place: 'below', maxWidth: 980, maxHeight: 640},
+  },
+  landscape: {
+    label: '16:9', width: 1920, height: 1080,
+    card: {x: 280, y: 208, width: 1360, height: 800, radius: 28},
+    caption: {y: 60, size: 66, width: 1500},
+    headline: {y: 560, size: 96, width: 1500},
+    tagline: {y: 560, size: 100, width: 1500},
+    cta: {y: 790, size: 44},
+    logo: {hero: {x: 960, y: 400, scale: 2.4}, small: {x: 150, y: 96, scale: 1}, end: {x: 960, y: 400, scale: 2.6}},
+    lift: {place: 'center', maxWidth: 1150, maxHeight: 600},
+  },
+  square: {
+    label: '1:1', width: 1080, height: 1080,
+    card: {x: 60, y: 186, width: 960, height: 640, radius: 26},
+    caption: {y: 50, size: 60, width: 960},
+    headline: {y: 560, size: 76, width: 940},
+    tagline: {y: 560, size: 80, width: 940},
+    cta: {y: 790, size: 40},
+    logo: {hero: {x: 540, y: 400, scale: 2}, small: {x: 540, y: 958, scale: 1}, end: {x: 540, y: 400, scale: 2.2}},
+    lift: {place: 'center', maxWidth: 920, maxHeight: 520},
+  },
+};
+export const formatOf = (name) => FORMATS[name] ?? FORMATS.vertical;
 const LEAD_IN_MS = 150;
 const ease = Easing.inOut(Easing.cubic);
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'};
@@ -74,9 +111,11 @@ function NameBadge({name, x, y, scale, brand}) {
   );
 }
 
-export function Ad({take, plan, brand, storyboard, cursorScale = 1.35}) {
+export function Ad({take, plan, brand, storyboard, format = 'vertical', cursorScale = 1.35}) {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const F = formatOf(format);
+  const CARD = F.card;
   const {shots, logo} = useMemo(() => parseTake(plan), [plan]);
   const timing = useMemo(() => adTiming(plan), [plan]);
   const viewport = {width: plan.width, height: plan.height};
@@ -154,13 +193,15 @@ export function Ad({take, plan, brand, storyboard, cursorScale = 1.35}) {
   // Logo: hero in the intro, watermark during the product, hero again on the end card.
   const toSmall = spring({frame: frame - (AD.intro - 16), fps, config: {damping: 18, stiffness: 120}});
   const toEnd = spring({frame: frame - (timing.outroStart + 2), fps, config: {damping: 16, stiffness: 110}});
-  const logoPose = {x: 540, y: mix(mix(700, 180, toSmall), 700, toEnd), scale: mix(mix(2.3, 1.15, toSmall), 2.5, toEnd)};
+  const pose = (key) => mix(mix(F.logo.hero[key], F.logo.small[key], toSmall), F.logo.end[key], toEnd);
+  const logoPose = {x: pose('x'), y: pose('y'), scale: pose('scale')};
   const firstMs = shots[0]?.segment.from ?? 0;
 
   return (
     <AbsoluteFill style={{overflow: 'hidden'}}>
       <BrandBackdrop brand={brand} />
-      <KineticCaption text={storyboard.headline} at={14} out={AD.intro - 14} y={880} size={92} brand={brand} />
+      <KineticCaption text={storyboard.headline} at={14} out={AD.intro - 14} x={F.width / 2} y={F.headline.y}
+        size={F.headline.size} width={F.headline.width} brand={brand} />
 
       {inBody ? (
         <FloatingCard x={CARD.x} y={CARD.y} width={CARD.width} height={CARD.height} radius={CARD.radius}
@@ -186,7 +227,8 @@ export function Ad({take, plan, brand, storyboard, cursorScale = 1.35}) {
         if (!text) return null;
         const at = Math.max(AD.intro, toFrame(s, s.segment.from) + 2);
         const out = Math.min(timing.outroStart - 8, toFrame(s, s.segment.to) - 6);
-        return <KineticCaption key={s.index} text={text} at={at} out={out} y={330} size={78} brand={brand} />;
+        return <KineticCaption key={s.index} text={text} at={at} out={out} x={F.width / 2} y={F.caption.y}
+          size={F.caption.size} width={F.caption.width} brand={brand} />;
       })}
 
       {shots.map((s) => {
@@ -206,11 +248,14 @@ export function Ad({take, plan, brand, storyboard, cursorScale = 1.35}) {
         if (payoffBox && board.lift) {
           const at = toFrame(s, s.payoff) + 2;
           const back = toFrame(s, s.end) - 12;
-          // Up to 2x (the capture density) for sharpness; cap height; overlap the card's bottom edge for depth.
-          const width = Math.min(980, payoffBox.width * 2, 640 * payoffBox.width / payoffBox.height);
+          // Up to 2x (the capture density) for sharpness, within the format's limits. Vertical has room to
+          // land below the card, overlapping its edge for depth; wider formats float it over the card.
+          const width = Math.min(F.lift.maxWidth, payoffBox.width * 2, F.lift.maxHeight * payoffBox.width / payoffBox.height);
+          const height = width * payoffBox.height / payoffBox.width;
+          const y = F.lift.place === 'below' ? CARD.y + CARD.height - 140 : CARD.y + (CARD.height - height) / 2 + 40;
           effects.push(
             <Lift key="l" src={srcAt(toMs(Math.min(frame, back)))} box={payoffBox} viewport={viewport}
-              from={toComp(payoffBox, cameraAt(s, s.payoff))} to={{x: (AD.width - width) / 2, y: CARD.y + CARD.height - 140, width}}
+              from={toComp(payoffBox, cameraAt(s, s.payoff))} to={{x: (F.width - width) / 2, y, width}}
               at={at} returnAt={back} shimmerAt={at + 16} brand={brand} radius={20} />,
           );
         } else if (payoffBox) {
@@ -220,8 +265,9 @@ export function Ad({take, plan, brand, storyboard, cursorScale = 1.35}) {
         return <AbsoluteFill key={s.index} style={{pointerEvents: 'none'}}>{effects}</AbsoluteFill>;
       })}
 
-      <KineticCaption text={storyboard.tagline} at={timing.outroStart + 14} y={880} size={96} brand={brand} />
-      <CTAButton text={storyboard.cta} at={timing.outroStart + 34} x={540} y={1150} brand={brand} />
+      <KineticCaption text={storyboard.tagline} at={timing.outroStart + 14} x={F.width / 2} y={F.tagline.y}
+        size={F.tagline.size} width={F.tagline.width} brand={brand} />
+      <CTAButton text={storyboard.cta} at={timing.outroStart + 34} x={F.width / 2} y={F.cta.y} size={F.cta.size} brand={brand} />
 
       {logo ? (
         <LogoPop src={srcAt(firstMs)} box={logo.box} viewport={viewport} at={4}

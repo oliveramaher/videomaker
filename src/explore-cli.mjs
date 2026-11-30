@@ -1,7 +1,10 @@
 // npm run login   -- [--url <login page>] [--out <state.json>] [--manual]
 // npm run explore -- --url <app url> [--storage-state <state.json>] [--actions 40] [--brief "..."]
 // npm run make-ad -- [--url <app url> | --map <product-map.json>] [--storyboard <storyboard.json>] [--brief "..."]
+// make-ad --format vertical (9:16, default) | landscape (16:9) | square (1:1)
+// Both take directions: --directions "1. Open … 2. Click …" or --directions-file steps.txt, plus --only-directions
 import {existsSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {explore} from './explore/agent.mjs';
@@ -11,6 +14,12 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 
 const [command, ...rest] = process.argv.slice(2);
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+const directionOptions = {directions: {type: 'string'}, 'directions-file': {type: 'string'}, 'only-directions': {type: 'boolean'}};
+async function readDirections(values) {
+  const text = values['directions-file'] ? await readFile(values['directions-file'], 'utf8') : values.directions ?? '';
+  if (values['only-directions'] && !text.trim()) throw new Error('--only-directions needs --directions or --directions-file.');
+  return {directions: text, followDirectionsOnly: Boolean(values['only-directions'])};
+}
 
 try {
   if (command === 'login') {
@@ -33,7 +42,7 @@ try {
       url: {type: 'string'}, 'storage-state': {type: 'string'}, output: {type: 'string'},
       actions: {type: 'string'}, brief: {type: 'string'}, model: {type: 'string'}, effort: {type: 'string'},
       allow: {type: 'string', multiple: true}, headed: {type: 'boolean'}, 'no-fallbacks': {type: 'boolean'},
-      'no-crawl': {type: 'boolean'},
+      'no-crawl': {type: 'boolean'}, ...directionOptions,
     }});
     const startUrl = values.url ?? process.env.APP_URL;
     if (!startUrl) throw new Error('Pass --url or set APP_URL.');
@@ -51,6 +60,7 @@ try {
       headless: !values.headed,
       allowNames: values.allow ?? [],
       crawl: !values['no-crawl'],
+      ...await readDirections(values),
       onProgress: (event) => {
         if (event.type === 'text') console.log(`\n${event.text}`);
         if (event.type === 'tool') {
@@ -71,8 +81,13 @@ try {
     const {values} = parseArgs({args: rest, options: {
       url: {type: 'string'}, 'storage-state': {type: 'string'}, output: {type: 'string'},
       map: {type: 'string'}, storyboard: {type: 'string'}, actions: {type: 'string'}, brief: {type: 'string'},
-      model: {type: 'string'}, effort: {type: 'string'}, 'no-render': {type: 'boolean'},
+      model: {type: 'string'}, effort: {type: 'string'}, 'no-render': {type: 'boolean'}, ...directionOptions,
+      format: {type: 'string'},
     }});
+    const format = values.format ?? 'vertical';
+    if (!['vertical', 'landscape', 'square'].includes(format)) {
+      throw new Error('--format must be vertical (9:16), landscape (16:9) or square (1:1).');
+    }
     const storageState = values['storage-state'] ?? process.env.APP_STORAGE_STATE;
     if (storageState && !existsSync(storageState)) throw new Error(`No session file at ${storageState}; run npm run login first.`);
     const {makeAd} = await import('./make-ad.mjs');
@@ -82,10 +97,12 @@ try {
       mapPath: values.map,
       storyboardPath: values.storyboard,
       brief: values.brief ?? '',
+      ...await readDirections(values),
       maxActions: Number(values.actions ?? 40),
       model: values.model,
       effort: values.effort,
       render: !values['no-render'],
+      format,
       ...(values.output ? {output: values.output} : {}),
     });
   } else {

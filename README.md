@@ -132,10 +132,40 @@ npm run make-ad -- --map path/to/product-map.json                               
 npm run make-ad -- --map path/to/product-map.json --storyboard path/to/storyboard.json   # no API calls at all
 ```
 
+**Formats.** `--format vertical` (9:16, 1080×1920, the default), `--format landscape` (16:9, 1920×1080) or `--format square` (1:1, 1080×1080). Each has its own layout for the card, captions, logo and lift. Exploring and filming don't change with the format, so to make another format of an ad you've made, set `"format"` in its `props.json` and render it again:
+
+```sh
+npx remotion render video/index.jsx Ad output/ad-landscape.mp4 --props=output/ads/<run>/props.json --public-dir=output/video-assets
+```
+
+**Directions.** Tell the agent what the ad should show, in your own words, with `--directions "…"` or `--directions-file steps.txt` (works with `explore` and `make-ad`):
+
+```sh
+npm run make-ad -- --url https://app.example.com --directions-file steps.txt --only-directions
+```
+
+```text
+1. Open the Website relaunch project
+2. Click "Plan with AI" and wait for the suggestions
+3. Highlight the suggestions, then add them to the board
+```
+
+The explorer does the described steps first (skipping any login step, since it starts signed in) and tags the features it recorded for them. The storyboard follows their order and makes the moment they name the signature shot. By default the agent also looks for other good moments with the remaining budget; `--only-directions` limits both exploring and the storyboard to what you described, and that limit is enforced in code. Directions are saved in `product-map.json`, so a later `--map` run reuses them. The safety guard still applies: a step that would delete, pay or send is refused.
+
 Try it offline on the demo app: run `npm run demo-app`, then `npm run login -- --url http://127.0.0.1:4317/login --out output/tasklane.storage-state.json`, then
 `npm run make-ad -- --map fixtures/demo-app/product-map.json --storyboard fixtures/demo-app/storyboard.json --storage-state output/tasklane.storage-state.json`.
 
 The effects live in [`video/effects.jsx`](video/effects.jsx), described for the storyboard in [`video/effects.catalog.json`](video/effects.catalog.json). Any intermediate file can be edited and passed back in. For example, rewrite captions in `storyboard.json` and rerun with `--storyboard`.
+
+## Front-end prototype
+
+`npm run web-prototype` serves a clickable prototype at http://127.0.0.1:4320:
+
+- `/`: landing page with pricing
+- `/auth.html`: sign up, sign in and email verification (any 6-digit code except `000000` works)
+- `/app.html`: the workspace, including written directions for the agent, cost estimates, a credit balance and simulated checkout
+
+Everything is simulated in the browser tab: no email is sent, no payment is taken, and only the email address is kept (in sessionStorage). Prices and credit costs are placeholders in [`web-prototype/account.js`](web-prototype/account.js). The workspace uses sample data from the Tasklane demo app and doesn't call the pipeline yet. Use `?stage=exploring|storyboard|rendering|done` or the bar at the bottom to jump between states.
 
 ## Write a recipe
 

@@ -126,8 +126,10 @@ describe('make-ad pipeline (films the demo app; no render)', () => {
     ]}));
 
     const result = await makeAd({mapPath, storyboardPath: boardPath, storageState, output: join(dir, 'ad'),
-      publicDir: join(dir, 'public'), render: false, log: () => {}});
+      publicDir: join(dir, 'public'), render: false, format: 'landscape', log: () => {}});
 
+    const props = JSON.parse(await readFile(join(dir, 'ad', 'props.json'), 'utf8'));
+    assert.equal(props.format, 'landscape', 'the chosen format reaches the render props');
     const timeline = JSON.parse(await readFile(join(dir, 'public', result.take, 'timeline.json'), 'utf8'));
     const markers = timeline.cues.filter((c) => c.kind === 'marker').map((c) => c.label);
     for (let i = 0; i < 3; i++) {

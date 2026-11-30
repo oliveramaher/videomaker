@@ -274,7 +274,7 @@ export async function openSession({
     },
 
     /** Record a feature from logged action ids, filling in replayable locators. */
-    recordFeature({name, summary, actionIds, result, visualScore, heroRefs = [], notes}) {
+    recordFeature({name, summary, actionIds, result, visualScore, heroRefs = [], notes, fromDirections = false}) {
       const steps = [];
       for (const id of actionIds) {
         const entry = actions.find((a) => a.id === id);
@@ -290,7 +290,7 @@ export async function openSession({
       const hero = heroRefs.map((ref) => current?.elements.find((el) => el.ref === ref)).filter(Boolean)
         .map((el) => ({...locatorFor(el), box: el.box, colors: el.colors}));
       const feature = {name, summary, startUrl: steps[0]?.urlBefore, steps, result, visualScore, hero, notes,
-        shot: current?.shot};
+        shot: current?.shot, ...(fromDirections ? {fromDirections: true} : {})};
       map.features.push(feature);
       return feature;
     },

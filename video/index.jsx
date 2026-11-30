@@ -1,5 +1,5 @@
 import {Composition, registerRoot, staticFile} from 'remotion';
-import {Ad, AD, adTiming} from './Ad';
+import {Ad, AD, adTiming, formatOf} from './Ad';
 import {ProductDemo} from './ProductDemo';
 
 const loadJson = async (path, abortSignal) => {
@@ -23,9 +23,12 @@ const loadAd = async ({props, abortSignal}) => {
   const plan = await loadJson(`${props.take}/timeline.json`, abortSignal);
   if (!plan) throw new Error(`Could not load take "${props.take}". Run npm run prepare-demo first.`);
   const brand = {...props.brand, ...await loadJson(`${props.take}/brand.json`, abortSignal), ...props.brandOverride};
+  const {width, height} = formatOf(props.format);
   return {
     props: {...props, plan, brand},
     durationInFrames: adTiming(plan).durationInFrames,
+    width,
+    height,
   };
 };
 
@@ -52,12 +55,13 @@ registerRoot(() => (
       component={Ad}
       durationInFrames={300}
       fps={AD.fps}
-      width={AD.width}
-      height={AD.height}
+      width={1080}
+      height={1920}
       calculateMetadata={loadAd}
       defaultProps={{
         // make-ad passes these through --props; the defaults let Studio open a take by name.
         take: 'tasklane',
+        format: 'vertical', // vertical (9:16), landscape (16:9) or square (1:1)
         plan: null,
         brand: {primary: '#526eea', accent: '#ff9f5a', ink: '#161922', deep: '#161922', background: '#f6f7fa', surface: '#ffffff'},
         brandOverride: {},

@@ -51,6 +51,22 @@ export function needsScreenshot(entry, {asked = false, sinceLast = 0, maxGap = 5
     || Number(/^new text \((\d+) chars\)/.exec(change)?.[1] ?? 0) >= 80);
 }
 
+/** The team's own directions: they come first, and in follow-only mode they are the whole job. */
+export function directionsBlock(directions, followOnly) {
+  if (!directions?.trim()) return '';
+  return [
+    'Directions from the team. They describe what the ad must show; do these first, in order:',
+    '<directions>',
+    directions.trim(),
+    '</directions>',
+    'You are already signed in with a saved session, so skip any step about logging in. Steps the safety guard refuses stay refused; note them and continue.',
+    'Record each moment the directions ask for with record_feature and matches_directions: true. If a step is ambiguous or a screen cannot be found, try the most likely interpretation and say what you did in the feature notes.',
+    followOnly
+      ? 'Only do what the directions describe. Explore elsewhere only to find a way to a described screen; when the described moments are recorded, call finish.'
+      : 'Once the described moments are recorded, use the remaining budget to look for other strong moments as usual.',
+  ].join('\n');
+}
+
 /** One compact line per crawled page. */
 export function describeSitemap(pages) {
   const list = (label, items) => items.length ? ` ${label}: ${items.join(', ')}.` : '';
@@ -164,12 +180,15 @@ function makeTools(session, budget, {maxGap = 5} = {}) {
         hero_refs: z.array(z.number().int().positive()).max(5).optional()
           .describe('Refs (latest observation) of elements a camera should focus on'),
         notes: z.string().max(400).optional(),
+        matches_directions: z.boolean().optional()
+          .describe('True when this feature is (part of) what the team\'s directions asked to show'),
       }),
       run: async (input) => {
         try {
           const feature = session.recordFeature({
             name: input.name, summary: input.summary, actionIds: input.action_ids, result: input.result,
             visualScore: input.visual_score, heroRefs: input.hero_refs, notes: input.notes,
+            fromDirections: input.matches_directions,
           });
           await session.save();
           return `Recorded feature "${feature.name}" with ${feature.steps.length} steps.`;
@@ -217,6 +236,8 @@ export async function explore({
   output,
   storageState,
   brief = '',
+  directions = '',
+  followDirectionsOnly = false,
   maxActions = 40,
   maxTurns,
   model = 'claude-opus-5-5',
@@ -237,9 +258,11 @@ export async function explore({
     const sitemap = crawl ? await session.crawl({maxPages: maxCrawlPages}) : [];
     const first = await session.observe();
     const kit = makeTools(session, maxActions);
+    if (directions.trim()) session.map.directions = {text: directions.trim(), followOnly: followDirectionsOnly};
     const intro = [
       `Explore the app at ${startUrl}. You have ${maxActions} browser actions.`,
       brief ? `Focus from the video team: ${brief}` : '',
+      directionsBlock(directions, followDirectionsOnly),
       sitemap.length ? `Site map from a quick crawl of the app's links (no clicks were made; buttons were not pressed):\n${describeSitemap(sitemap)}` : '',
       'Here is the first screen:',
     ].filter(Boolean).join('\n\n');

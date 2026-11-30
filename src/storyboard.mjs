@@ -39,7 +39,8 @@ function describeMap(map) {
   if (map.summary?.top_ad_moments?.length) lines.push(`Explorer's top moments: ${map.summary.top_ad_moments.join('; ')}`);
   lines.push('', 'Features:');
   for (const feature of map.features) {
-    lines.push(`- "${feature.name}" (visual ${feature.visualScore}/5, ${feature.steps.length} steps): ${feature.summary}`);
+    const tag = feature.fromDirections ? ', matches the team\'s directions' : '';
+    lines.push(`- "${feature.name}" (visual ${feature.visualScore}/5, ${feature.steps.length} steps${tag}): ${feature.summary}`);
     lines.push(`  Steps: ${feature.steps.map((s) => s.locator ? `${s.action} ${s.locator.role} "${s.locator.name}"`
       : `${s.action}${s.text ? ` "${s.text}"` : ''}`).join(' → ')}`);
     lines.push(`  Result: ${feature.result}${feature.notes ? ` · Notes: ${feature.notes}` : ''}`);
@@ -47,12 +48,22 @@ function describeMap(map) {
   return lines.join('\n');
 }
 
-/** Check a storyboard against the map and fix what can be fixed safely; throw on what can't. */
-export function validateStoryboard(storyboard, map) {
-  const names = new Map(map.features.map((feature) => [feature.name.toLowerCase(), feature.name]));
+/**
+ * Check a storyboard against the map and fix what can be fixed safely; throw on what can't.
+ * In follow-only mode, only features the explorer recorded from the team's directions may be shots.
+ */
+export function validateStoryboard(storyboard, map, {followDirectionsOnly = map.directions?.followOnly ?? false} = {}) {
+  const allowed = followDirectionsOnly ? map.features.filter((feature) => feature.fromDirections) : map.features;
+  if (followDirectionsOnly && !allowed.length) {
+    throw new Error('No features in the product map came from the directions. Explore again with clearer directions, or allow other moments.');
+  }
+  const names = new Map(allowed.map((feature) => [feature.name.toLowerCase(), feature.name]));
   const shots = storyboard.shots.filter((shot) => names.has(shot.feature.toLowerCase()))
     .map((shot) => ({...shot, feature: names.get(shot.feature.toLowerCase())}));
-  if (!shots.length) throw new Error('Storyboard does not use any feature from the product map.');
+  if (!shots.length) {
+    throw new Error(followDirectionsOnly ? 'Storyboard uses none of the features from the directions.'
+      : 'Storyboard does not use any feature from the product map.');
+  }
   let signature = shots.findIndex((shot) => shot.emphasis === 'signature');
   if (signature < 0) signature = shots.length - 1;
   shots.forEach((shot, index) => { shot.emphasis = index === signature ? 'signature' : 'supporting'; });
@@ -67,6 +78,8 @@ export async function writeStoryboard({
   map,
   brand,
   brief = '',
+  directions = map.directions?.text ?? '',
+  followDirectionsOnly = map.directions?.followOnly ?? false,
   catalogPath = new URL('../video/effects.catalog.json', import.meta.url),
   model = 'claude-opus-5-5',
   effort = 'medium',
@@ -80,6 +93,12 @@ export async function writeStoryboard({
     '',
     `Brand colors: primary ${brand?.primary}, accent ${brand?.accent}.`,
     brief ? `Brief from the team: ${brief}` : '',
+    directions.trim() ? [
+      'Directions from the team (highest priority). Build the story around them: follow their order, and make the moment they name the signature shot.',
+      '<directions>', directions.trim(), '</directions>',
+      followDirectionsOnly ? 'Use only features marked "matches the team\'s directions".'
+        : 'Prefer features marked "matches the team\'s directions"; add another feature only if it makes the story clearer.',
+    ].join('\n') : '',
     '',
     'Effects available (applied automatically from your shot choices):',
     effects,
@@ -99,5 +118,5 @@ export async function writeStoryboard({
     throw new Error(`Storyboard request declined (${response.stop_details?.category ?? 'unknown'}).`);
   }
   if (!response.parsed_output) throw new Error('Storyboard response did not match the schema.');
-  return {storyboard: validateStoryboard(response.parsed_output, map), usage: response.usage};
+  return {storyboard: validateStoryboard(response.parsed_output, map, {followDirectionsOnly}), usage: response.usage};
 }

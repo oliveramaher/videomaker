@@ -29,11 +29,14 @@ export async function makeAd({
   mapPath,
   storyboardPath,
   brief = '',
+  directions = '',
+  followDirectionsOnly = false,
   maxActions = 40,
   model,
   effort,
   client,
   publicDir = 'output/video-assets',
+  format = 'vertical',
   render = true,
   root = process.cwd(),
   log = console.log,
@@ -50,12 +53,17 @@ export async function makeAd({
   } else {
     if (!startUrl) throw new Error('Pass a URL to explore, or --map with an existing product map.');
     log(`Exploring ${startUrl} (up to ${maxActions} actions)…`);
-    const result = await explore({startUrl, output: join(directory, 'explore'), storageState, brief, maxActions,
+    const result = await explore({startUrl, output: join(directory, 'explore'), storageState, brief, directions,
+      followDirectionsOnly, maxActions,
       ...(model ? {model} : {}), ...(effort ? {effort} : {}), ...(client ? {client} : {})});
     map = result.map;
     log(`Explored: ${map.features.length} features → ${result.path}`);
   }
   if (!map.features.length) throw new Error('The product map has no features to film.');
+  // Directions given now win; otherwise use the ones the map was explored with.
+  const guide = directions.trim()
+    ? {text: directions.trim(), followOnly: followDirectionsOnly}
+    : map.directions ?? {text: '', followOnly: false};
 
   // 2. Brand palette from the live site.
   const brand = await probeBrand({url: map.app.startUrl, storageState});
@@ -64,10 +72,11 @@ export async function makeAd({
   // 3. Storyboard: from a file, or written by Claude.
   let storyboard;
   if (storyboardPath) {
-    storyboard = validateStoryboard(await readJson(storyboardPath), map);
+    storyboard = validateStoryboard(await readJson(storyboardPath), map, {followDirectionsOnly: guide.followOnly});
   } else {
     log('Writing storyboard…');
-    ({storyboard} = await writeStoryboard({map, brand, brief, ...(model ? {model} : {}), ...(client ? {client} : {})}));
+    ({storyboard} = await writeStoryboard({map, brand, brief, directions: guide.text, followDirectionsOnly: guide.followOnly,
+      ...(model ? {model} : {}), ...(client ? {client} : {})}));
   }
   await writeJson(join(directory, 'storyboard.json'), storyboard);
   log(`Storyboard: "${storyboard.headline}" · ${storyboard.shots.map((s) => s.feature).join(' → ')}`);
@@ -88,7 +97,7 @@ export async function makeAd({
   // 5. Prepare the take and render.
   const take = `ad-${stamp}`;
   await prepareDemo({capture: join(directory, 'capture'), publicDir, name: take});
-  const props = {take, storyboard};
+  const props = {take, storyboard, format};
   await writeJson(join(directory, 'props.json'), props);
   const video = join(directory, 'ad.mp4');
   if (render) {
