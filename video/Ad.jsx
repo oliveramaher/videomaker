@@ -182,9 +182,9 @@ export function Ad({take, plan, brand, storyboard, format = 'vertical', cursorSc
   const cam = cameraAt(shot, ms);
   const inBody = frame >= AD.intro - 12 && frame < timing.outroStart + 10;
 
-  // A short blur dip hides the cut between shots.
+  // A short, light blur dip hides the cut between shots.
   const cutFrames = shots.slice(1).map((s) => toFrame(s, s.segment.from));
-  const cutBlur = Math.max(0, ...cutFrames.map((cut) => interpolate(Math.abs(frame - cut), [0, 6], [7, 0], clamp)));
+  const cutBlur = Math.max(0, ...cutFrames.map((cut) => interpolate(Math.abs(frame - cut), [0, 4], [4, 0], clamp)));
 
   const track = useMemo(() => plan.cues.filter(({kind}) => kind === 'pointer'), [plan]);
   const pointer = frame >= AD.intro ? pointerAt(track, ms) : null;
@@ -206,11 +206,13 @@ export function Ad({take, plan, brand, storyboard, format = 'vertical', cursorSc
       {inBody ? (
         <FloatingCard x={CARD.x} y={CARD.y} width={CARD.width} height={CARD.height} radius={CARD.radius}
           enterAt={AD.intro - 12} exitAt={timing.outroStart - 6} brand={brand}>
-          <div style={{position: 'absolute', left: cam.ox, top: cam.oy, width: viewport.width, height: viewport.height,
-            transform: `scale(${cam.scale})`, transformOrigin: '0 0', filter: cutBlur ? `blur(${cutBlur}px)` : undefined}}>
-            <Crop src={srcAt(ms)} box={{x: 0, y: 0, ...viewport}} viewport={viewport} scale={1} />
-            <VirtualPointer point={pointer} click={lastClick} pose={{x: 0, y: 0, zoom: 1}} atMs={ms}
-              scale={cursorScale / cam.scale} accent={brand.primary} />
+          {/* The screenshot is laid out at its final size (not CSS-scaled), so zooms sample the 2x capture. */}
+          <div style={{position: 'absolute', inset: 0, filter: cutBlur ? `blur(${cutBlur}px)` : undefined}}>
+            <div style={{position: 'absolute', left: cam.ox, top: cam.oy}}>
+              <Crop src={srcAt(ms)} box={{x: 0, y: 0, ...viewport}} viewport={viewport} scale={cam.scale} />
+            </div>
+            <VirtualPointer point={pointer} click={lastClick} pose={{x: -cam.ox, y: -cam.oy, zoom: cam.scale}} atMs={ms}
+              scale={cursorScale} accent={brand.primary} />
           </div>
           {shots.map((s) => {
             if (!boards[s.index]?.lift || !s.payoffAnchor) return null;
@@ -225,8 +227,9 @@ export function Ad({take, plan, brand, storyboard, format = 'vertical', cursorSc
       {shots.map((s) => {
         const text = boards[s.index]?.caption;
         if (!text) return null;
-        const at = Math.max(AD.intro, toFrame(s, s.segment.from) + 2);
-        const out = Math.min(timing.outroStart - 8, toFrame(s, s.segment.to) - 6);
+        // Hand off cleanly at cuts: the previous caption has left before this one starts.
+        const at = Math.max(AD.intro, toFrame(s, s.segment.from) + 4);
+        const out = Math.min(timing.outroStart - 12, toFrame(s, s.segment.to) - 12);
         return <KineticCaption key={s.index} text={text} at={at} out={out} x={F.width / 2} y={F.caption.y}
           size={F.caption.size} width={F.caption.width} brand={brand} />;
       })}

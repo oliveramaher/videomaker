@@ -206,27 +206,37 @@ export function GlowPulse({rect, at, color, radius = 12, duration = 30, spread =
 }
 
 /**
- * Words rise in with a blur-to-sharp stagger, and leave upward. Wrap words in *asterisks*
- * to paint them with the brand gradient.
+ * Words rise in with a short blur-to-sharp stagger, and leave upward. Wrap a word or phrase
+ * in *asterisks* to paint it with the brand gradient.
  */
 export function KineticCaption({text, at, out, x = 540, y, width = 940, size = 76, brand, align = 'center', weight = 800}) {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  if (frame < at || (out !== undefined && frame > out + 14)) return null;
-  const leave = out === undefined ? 0 : interpolate(frame, [out, out + 12], [0, 1], clamp);
-  const words = text.split(/\s+/);
+  if (frame < at || (out !== undefined && frame > out + 12)) return null;
+  const leave = out === undefined ? 0 : interpolate(frame, [out, out + 10], [0, 1], clamp);
+  // *phrases* may span several words, so emphasis is tracked across the split.
+  let inEmphasis = false;
+  const words = text.split(/\s+/).map((raw) => {
+    const opens = raw.startsWith('*');
+    const closes = /\*[.,!?]?$/.test(raw) && (raw.length > 1 || !opens);
+    const emphasis = inEmphasis || opens;
+    inEmphasis = (inEmphasis || opens) && !closes;
+    return {word: raw.replace(/\*/g, ''), emphasis};
+  });
   return (
     <div style={{position: 'absolute', left: x - width / 2, top: y, width, textAlign: align,
       fontFamily: '"Inter", "SF Pro Display", -apple-system, system-ui, sans-serif', fontWeight: weight,
       fontSize: size, lineHeight: 1.08, letterSpacing: -size * 0.03, color: brand.ink,
       opacity: 1 - leave, transform: `translateY(${-leave * 40}px)`}}>
-      {words.map((raw, i) => {
-        const emphasis = /^\*.*\*[.,!?]?$/.test(raw);
-        const word = raw.replace(/\*/g, '');
-        const p = pop(frame, fps, at + i * 3, {damping: 15, stiffness: 150});
+      {words.map(({word, emphasis}, i) => {
+        const start = at + i * 3;
+        // Motion can overshoot (spring); blur and opacity must not, or text flickers soft/sharp.
+        const p = pop(frame, fps, start, {damping: 15, stiffness: 150});
+        const blur = interpolate(frame, [start, start + 7], [6, 0], clamp);
+        const opacity = interpolate(frame, [start, start + 6], [0, 1], clamp);
         return (
-          <span key={i} style={{display: 'inline-block', marginRight: size * 0.24, opacity: p,
-            transform: `translateY(${(1 - p) * size * 0.5}px)`, filter: `blur(${(1 - p) * 10}px)`,
+          <span key={i} style={{display: 'inline-block', marginRight: size * 0.24, opacity,
+            transform: `translateY(${(1 - p) * size * 0.5}px)`, filter: blur > 0.05 ? `blur(${blur}px)` : undefined,
             ...(emphasis ? {backgroundImage: `linear-gradient(100deg, ${brand.primary}, ${brand.accent})`,
               WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', paddingBottom: '0.08em'} : {})}}>
             {word}
