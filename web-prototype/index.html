@@ -1,0 +1,422 @@
+<!doctype html>
+<!-- PROTOTYPE: landing page for the ad generator. Sample content comes from Tasklane, the demo app in fixtures/. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Videomaker: ads made from your real product</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .wrap { width: min(1160px, 100% - 48px); margin-inline: auto; }
+    header.site { position: sticky; top: 0; z-index: 10; background: rgba(10, 10, 11, 0.82); backdrop-filter: saturate(140%) blur(12px); border-bottom: 1px solid transparent; transition: border-color 160ms ease-out; }
+    header.site.scrolled { border-bottom-color: var(--border); }
+    header.site .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+    header.site nav { display: flex; gap: 4px; margin-left: 12px; }
+    header.site nav a { padding: 6px 10px; border-radius: var(--radius-s); color: var(--text-2); font-size: 14px; text-decoration: none; }
+    header.site nav a:hover { color: var(--text); background: var(--surface); }
+    header.site .end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+    .hero { padding: 88px 0 96px; }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 56px; align-items: center; }
+    .hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.02; letter-spacing: -0.04em; max-width: 12ch; }
+    .hero .lede { margin-top: 24px; font-size: 18.5px; line-height: 1.6; color: var(--text-2); max-width: 46ch; }
+    .make { margin-top: 36px; display: flex; gap: 8px; max-width: 520px; }
+    .make .input { height: 46px; font-size: 15px; }
+    .make-meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--text-2); }
+    .make-meta span { display: inline-flex; align-items: center; gap: 7px; }
+    .make-meta svg { width: 14px; height: 14px; color: var(--text-3); }
+
+    .stage { position: relative; display: flex; justify-content: flex-end; padding: 8px 12px 8px 0; }
+    .stage .phone { width: min(330px, 100%); }
+    .stage .runlog {
+      position: absolute; left: 0; bottom: 36px; width: 292px; padding: 14px 16px 12px; border-radius: 12px;
+      background: rgba(21, 21, 23, 0.94); border: 1px solid var(--border-strong); box-shadow: var(--shadow-2);
+      backdrop-filter: blur(10px);
+    }
+    .runlog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-2); }
+    .runlog .log li { opacity: 0; transform: translateY(4px); transition: opacity 260ms ease-out, transform 260ms cubic-bezier(.2, .8, .2, 1); }
+    .runlog .log li.in { opacity: 1; transform: none; }
+    .stage figcaption { position: absolute; right: 0; bottom: -28px; font-size: 12.5px; color: var(--text-3); }
+
+    section.block { padding: 112px 0; border-top: 1px solid var(--border); }
+    .block-head { max-width: 640px; margin-bottom: 56px; }
+    .block-head h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.08; }
+    .block-head p { margin-top: 16px; font-size: 17.5px; color: var(--text-2); }
+
+    .steps { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .step { position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); }
+    .step:nth-child(1) { grid-column: span 7; }
+    .step:nth-child(2) { grid-column: span 5; }
+    .step:nth-child(3) { grid-column: span 5; }
+    .step:nth-child(4) { grid-column: span 7; }
+    .step-copy { padding: 26px 28px 0; }
+    .step-copy h3 { display: flex; align-items: baseline; gap: 10px; font-size: 19px; letter-spacing: -0.02em; }
+    .step-copy h3 .n { font: 500 13px/1 var(--mono); color: var(--accent); }
+    .step-copy p { margin-top: 8px; color: var(--text-2); font-size: 15px; max-width: 48ch; }
+    .step-visual { margin-top: auto; padding: 24px 28px 0; }
+    .shot { border-radius: 10px 10px 0 0; border: 1px solid var(--border-strong); border-bottom: 0; overflow: hidden; box-shadow: var(--shadow-1); }
+    .shot img { width: 100%; height: auto; aspect-ratio: 16 / 8.4; object-fit: cover; object-position: top left; }
+    .step-visual.centered { margin-block: auto; padding-bottom: 28px; }
+    .step-visual.centered .board { margin: 0; }
+    .payoff { position: relative; }
+    /* Box matches the payoff region the pipeline detected (x271 y95 408×180 of 1280×800), in the cropped frame. */
+    .payoff .box { position: absolute; left: 21.2%; top: 14.1%; width: 31.9%; height: 26.8%; border: 2px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 9999px rgba(10, 10, 11, 0.45); }
+    .payoff .tag { position: absolute; left: calc(53.1% + 8px); top: 14.1%; padding: 2px 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font: 600 11px/1.4 var(--font); }
+
+    .board { padding: 16px; margin: 0 0 24px; border-radius: 12px; background: var(--bg-raised); border: 1px solid var(--border-strong); }
+    .board-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--border); font-size: 14px; }
+    .board-row:first-of-type { border-top: 0; }
+    .board-row .i { font: 500 12px/1 var(--mono); color: var(--text-3); }
+    .board-row q { quotes: none; color: var(--text); }
+    .board-row q em { font-style: normal; color: var(--accent); }
+    .board-headline { padding: 2px 4px 12px; font-weight: 600; letter-spacing: -0.02em; }
+    .board-headline small { display: block; margin-bottom: 2px; font: 500 11.5px/1.4 var(--font); color: var(--text-3); }
+    .tagchip { font-size: 11.5px; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--text-2); }
+    .tagchip.sig { border-color: rgba(255, 122, 26, 0.45); color: var(--accent); background: var(--accent-soft); }
+
+    .cut { display: grid; grid-template-columns: 1fr 180px; gap: 24px; align-items: end; padding: 24px 28px 0; margin-top: auto; }
+    .cut ul { margin: 0 0 28px; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14.5px; color: var(--text-2); }
+    .cut li { display: flex; gap: 10px; align-items: center; }
+    .cut li svg { width: 16px; height: 16px; color: var(--accent); flex: none; }
+    .cut .phone { border-radius: 26px 26px 0 0; padding: 7px 7px 0; border-bottom: 0; aspect-ratio: 9 / 12; overflow: hidden; }
+    .cut .phone img { border-radius: 20px 20px 0 0; object-position: top; }
+
+    .split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; align-items: center; }
+    .split .block-head { margin-bottom: 0; }
+    .map { padding: 6px 0; overflow: hidden; }
+    .map-head, .map-row { display: grid; grid-template-columns: 1fr 120px 84px; gap: 16px; align-items: center; padding: 12px 20px; }
+    .map-head { font-size: 12.5px; color: var(--text-3); border-bottom: 1px solid var(--border); }
+    .map-row { border-bottom: 1px solid var(--border); font-size: 14.5px; }
+    .map-row:last-child { border-bottom: 0; }
+    .map-row .steps-n { color: var(--text-2); font-size: 13.5px; }
+    .score { display: inline-flex; gap: 3px; }
+    .score i { width: 10px; height: 10px; border-radius: 2px; background: var(--border-strong); }
+    .score i.on { background: var(--accent); }
+    .map-row.refused { color: var(--text-2); }
+    .map-row.refused .why { color: var(--warn); font-size: 13px; }
+
+    .trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+    .trust h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; letter-spacing: -0.015em; }
+    .trust h3 svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+    .trust p { margin-top: 10px; color: var(--text-2); font-size: 15px; }
+
+    .specs { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--border); border-radius: var(--radius-l); overflow: hidden; }
+    .specs div { padding: 22px 22px 20px; border-left: 1px solid var(--border); }
+    .specs div:first-child { border-left: 0; }
+    .specs dt { font-size: 13px; color: var(--text-3); }
+    .specs dd { margin: 6px 0 0; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+
+    .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .plan { position: relative; padding: 26px 26px 24px; display: flex; flex-direction: column; gap: 6px; }
+    .plan.featured { border-color: rgba(255, 122, 26, 0.5); box-shadow: var(--shadow-1); }
+    .plan .name { font-size: 15px; color: var(--text-2); }
+    .plan .amount { font-size: 34px; font-weight: 600; letter-spacing: -0.035em; }
+    .plan .amount small { font-size: 15px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
+    .plan .price { font-size: 15px; color: var(--text-2); }
+    .plan .ads { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-2); }
+    .plan .note { position: absolute; top: 18px; right: 18px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 600; }
+    .plan .btn { margin-top: 18px; }
+    .how-credits { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 24px; font-size: 14px; color: var(--text-2); }
+    .how-credits span { display: inline-flex; align-items: center; gap: 8px; }
+    .how-credits svg { width: 15px; height: 15px; color: var(--accent); }
+    .placeholder-note { display: inline-block; margin-top: 18px; padding: 6px 10px; border-radius: var(--radius-s); background: rgba(245, 176, 60, 0.1); border: 1px solid rgba(245, 176, 60, 0.3); color: var(--warn); font-size: 12.5px; }
+
+    .close { padding: 128px 0 120px; border-top: 1px solid var(--border); text-align: center; }
+    .close h2 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); line-height: 1.05; letter-spacing: -0.035em; }
+    .close p { margin: 16px auto 0; color: var(--text-2); font-size: 17.5px; max-width: 44ch; }
+    .close .make { margin: 36px auto 0; }
+    footer.site { padding: 28px 0 40px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 13px; }
+    footer.site .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+    @media (max-width: 960px) {
+      .hero { padding: 48px 0 72px; }
+      .hero .wrap, .split { grid-template-columns: 1fr; gap: 48px; }
+      .stage { padding-left: 0; }
+      .stage .runlog { position: relative; left: auto; bottom: auto; margin: -72px auto 0; width: min(320px, 92%); }
+      .stage figcaption { position: static; text-align: center; margin-top: 16px; }
+      .stage { flex-direction: column; align-items: center; }
+      .steps .step { grid-column: span 12 !important; }
+      .trust { grid-template-columns: 1fr; gap: 32px; }
+      .plans { grid-template-columns: 1fr; }
+      .specs { grid-template-columns: repeat(2, 1fr); }
+      .specs div { border-left: 0; border-top: 1px solid var(--border); }
+      .specs div:nth-child(-n+2) { border-top: 0; }
+      .specs div:nth-child(even) { border-left: 1px solid var(--border); }
+      header.site nav { display: none; }
+      section.block { padding: 80px 0; }
+    }
+    @media (max-width: 560px) {
+      .make { flex-direction: column; }
+      .make .btn { width: 100%; }
+      .cut { grid-template-columns: 1fr; }
+      .cut .phone { max-width: 200px; }
+      .map-head, .map-row { grid-template-columns: 1fr 76px; }
+      .map-head span:nth-child(2), .map-row .steps-n { display: none; }
+      .specs { grid-template-columns: 1fr; }
+      .specs div { border-left: 0 !important; border-top: 1px solid var(--border) !important; }
+      .specs div:first-child { border-top: 0 !important; }
+      header.site .wrap { gap: 12px; }
+      header.site .end .btn-ghost { display: none; }
+      header.site .end .btn { height: 34px; padding: 0 12px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="#ff7a1a"/><path d="M10 8.2v7.6a.6.6 0 0 0 .9.5l6-3.8a.6.6 0 0 0 0-1l-6-3.8a.6.6 0 0 0-.9.5Z" fill="#1a0b01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="1.5" width="7" height="13" rx="1.6"/><path d="M7 12.5h2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></symbol>
+    <symbol id="i-key" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12.5" r="3.5"/><path d="m9.5 10 6-6M13.5 6l2 2M12 7.5l1.5 1.5"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m5 5 10 10"/></symbol>
+    <symbol id="i-fence" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V6l2-2 2 2v11M13 17V6l2-2 2 2v11M7 8h6M7 13h6"/></symbol>
+  </svg>
+
+  <header class="site" id="top">
+    <div class="wrap">
+      <a class="wordmark" href="index.html"><svg aria-hidden="true"><use href="#i-mark"/></svg>Videomaker</a>
+      <span class="prototype-flag">Prototype</span>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#unknown">Why it works on new apps</a>
+        <a href="#safety">Safety</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+      <div class="end">
+        <a class="btn btn-ghost" href="auth.html#signin">Sign in</a>
+        <a class="btn btn-primary" href="app.html">Open workspace</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Ads that show your product actually working.</h1>
+          <p class="lede">Paste your app’s URL, and tell it what to show if you like. An agent signs in, clicks through your screens to learn what each button does, then cuts a 15-second vertical ad from your real interface.</p>
+          <form class="make" action="app.html" method="get" novalidate>
+            <label class="visually-hidden" for="hero-url">Your app’s URL</label>
+            <input class="input" id="hero-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://app.yourstartup.com" required>
+            <button class="btn btn-primary btn-lg" type="submit">Make my ad <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </form>
+          <p class="error" id="hero-error" role="alert" hidden>Enter your app’s full address, starting with https://</p>
+          <div class="make-meta">
+            <span><svg aria-hidden="true"><use href="#i-phone"/></svg>9:16, 16:9 or 1:1 MP4</span>
+            <span><svg aria-hidden="true"><use href="#i-clock"/></svg>About 15 seconds</span>
+            <span><svg aria-hidden="true"><use href="#i-lock"/></svg>Your password never reaches the AI</span>
+          </div>
+        </div>
+
+        <figure class="stage">
+          <div class="phone">
+            <video src="assets/tasklane-ad.mp4" poster="assets/tasklane-ad-poster.jpg" autoplay muted loop playsinline aria-label="Sample ad for Tasklane, generated by the pipeline"></video>
+          </div>
+          <div class="runlog" aria-hidden="true">
+            <div class="runlog-head"><span>Exploring tasklane</span><span class="pill running"><span class="dot"></span>Live</span></div>
+            <ul class="log" id="runlog">
+              <li><span class="t num">00:04</span><span class="act">click “Open Website relaunch”</span></li>
+              <li><span class="t num">00:07</span><span class="act">click “✨ Plan with AI”</span></li>
+              <li><span class="t num">00:09</span><span>new text: Suggested next steps…</span></li>
+              <li><span class="t num">00:12</span><span class="refused">refused “Delete workspace”</span></li>
+              <li><span class="t num">00:15</span><span class="found">feature: Plan next steps with AI · 5/5</span></li>
+            </ul>
+          </div>
+          <figcaption>Sample: made from Tasklane, a demo app</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="how">
+      <div class="wrap">
+        <div class="block-head">
+          <h2>From URL to finished ad, without writing a script.</h2>
+          <p>Every step runs on its own and saves an editable file, so you can change a caption or swap a shot and re-render.</p>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <div class="step-copy">
+              <h3><span class="n">1</span>Explore</h3>
+              <p>The agent opens your app in a real browser and works through it like a new user, noting what every button does and which moments look good on screen.</p>
+            </div>
+            <div class="step-visual"><div class="shot"><img src="assets/explore-board.jpg" alt="Tasklane board with every clickable element outlined and numbered, as the agent sees it" loading="lazy" width="1024" height="640"></div></div>
+          </article>
+          <article class="step">
+            <div class="step-copy">
+              <h3><span class="n">2</span>Storyboard</h3>
+              <p>Claude picks the strongest moments, orders them into a story and writes short captions.</p>
+            </div>
+            <div class="step-visual centered">
+              <div class="board">
+                <div class="board-headline"><small>Headline</small>Your next steps, planned by AI.</div>
+                <div class="board-row"><span class="i">1</span><q>Tap <em>Plan with AI</em></q><span class="tagchip sig">Signature</span></div>
+                <div class="board-row"><span class="i">2</span><q>Add them in <em>one click</em></q><span class="tagchip">Supporting</span></div>
+                <div class="board-row"><span class="i">→</span><q>Plan less. <em>Ship more.</em></q><span class="tagchip">End card</span></div>
+              </div>
+            </div>
+          </article>
+          <article class="step">
+            <div class="step-copy">
+              <h3><span class="n">3</span>Film</h3>
+              <p>Each shot is replayed with a smooth cursor and camera. Whatever appears after the click is found and framed automatically.</p>
+            </div>
+            <div class="step-visual"><div class="shot payoff"><img src="assets/explore-ai.jpg" alt="Tasklane after clicking Plan with AI, with the new suggestions highlighted as the shot’s payoff" loading="lazy" width="1280" height="800"><span class="box" aria-hidden="true"></span><span class="tag" aria-hidden="true">Payoff</span></div></div>
+          </article>
+          <article class="step">
+            <div class="step-copy">
+              <h3><span class="n">4</span>Cut</h3>
+              <p>A vertical, landscape or square edit in your brand colors, read straight from your site’s CSS.</p>
+            </div>
+            <div class="cut">
+              <ul>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg>Your logo opens and closes the ad</li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg>Push-ins on every click</li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg>The result lifts toward the viewer</li>
+                <li><svg aria-hidden="true"><use href="#i-check"/></svg>Captions placed clear of app buttons</li>
+              </ul>
+              <div class="phone"><img src="assets/tasklane-ad-poster.jpg" alt="Frame from the finished Tasklane ad: suggestions lifted out of the screen" loading="lazy"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="unknown">
+      <div class="wrap split">
+        <div class="block-head">
+          <h2>Built for apps no AI has seen before.</h2>
+          <p>Ad tools do well with famous products because they already know them. Yours is new, so the agent learns it first: what each screen is for, which buttons do what, and which results visibly change the screen.</p>
+          <p>It writes all of that down as a product map, and every ad is built from it.</p>
+        </div>
+        <div class="panel map" role="table" aria-label="Product map excerpt for Tasklane">
+          <div class="map-head" role="row"><span role="columnheader">Feature the agent found</span><span role="columnheader">Steps</span><span role="columnheader">On screen</span></div>
+          <div class="map-row" role="row"><span role="cell">Plan next steps with AI</span><span class="steps-n" role="cell">1 click</span><span class="score" role="cell" aria-label="5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+          <div class="map-row" role="row"><span role="cell">Add suggestions to the board</span><span class="steps-n" role="cell">2 clicks</span><span class="score" role="cell" aria-label="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+          <div class="map-row" role="row"><span role="cell">Create a project from a template</span><span class="steps-n" role="cell">4 steps</span><span class="score" role="cell" aria-label="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+          <div class="map-row" role="row"><span role="cell">Change the insights time range</span><span class="steps-n" role="cell">1 step</span><span class="score" role="cell" aria-label="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+          <div class="map-row refused" role="row"><span role="cell">Delete workspace</span><span class="steps-n" role="cell">Not pressed</span><span class="why" role="cell">Refused</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="safety">
+      <div class="wrap">
+        <div class="block-head">
+          <h2>Safe to point at your real app.</h2>
+          <p>These limits are enforced in code, not left to the AI’s judgment.</p>
+        </div>
+        <div class="trust">
+          <div>
+            <h3><svg aria-hidden="true"><use href="#i-key"/></svg>Your password stays out of the AI</h3>
+            <p>You sign in once in a normal browser window, or the password is typed straight from your settings. Only the saved session is used after that.</p>
+          </div>
+          <div>
+            <h3><svg aria-hidden="true"><use href="#i-ban"/></svg>It won’t press Delete</h3>
+            <p>Anything that deletes, pays, upgrades, sends, invites or logs out is refused, including pressing Enter in a form that would do the same.</p>
+          </div>
+          <div>
+            <h3><svg aria-hidden="true"><use href="#i-fence"/></svg>It stays on your site</h3>
+            <p>Navigation to any other domain is blocked at the network level, and new tabs are closed. Exploring is capped at a number of actions you choose.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="specs-title">
+      <div class="wrap">
+        <div class="block-head"><h2 id="specs-title">What you get.</h2></div>
+        <dl class="specs">
+          <div><dt>Format</dt><dd>MP4, H.264</dd></div>
+          <div><dt>Formats</dt><dd class="num">9:16 · 16:9 · 1:1</dd></div>
+          <div><dt>Length</dt><dd>About 15 seconds</dd></div>
+          <div><dt>Colors</dt><dd>From your CSS</dd></div>
+          <div><dt>Every step</dt><dd>Saved as editable JSON</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="block" id="pricing" aria-labelledby="pricing-title">
+      <div class="wrap">
+        <div class="block-head">
+          <h2 id="pricing-title">Pay for the ads you make.</h2>
+          <p>Buy credits once and spend them as you go. Exploring an app is most of the cost, and its product map is saved, so later ads of the same app cost less.</p>
+          <p class="placeholder-note" id="pricing-placeholder">Placeholder prices for the prototype.</p>
+        </div>
+        <div class="plans" id="plans"></div>
+        <div class="how-credits" id="how-credits"></div>
+      </div>
+    </section>
+
+    <section class="close">
+      <div class="wrap">
+        <h2>See your app as an ad.</h2>
+        <p>Start with your URL. You can review the storyboard before anything is rendered.</p>
+        <form class="make" action="app.html" method="get" novalidate>
+          <label class="visually-hidden" for="close-url">Your app’s URL</label>
+          <input class="input" id="close-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://app.yourstartup.com" required>
+          <button class="btn btn-primary btn-lg" type="submit">Make my ad <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <span>Videomaker prototype</span>
+      <span>Sample ad and screens come from Tasklane, a demo app in this repo.</span>
+    </div>
+  </footer>
+
+  <script src="account.js"></script>
+  <script>
+    // Pricing comes from the one config in account.js.
+    const {PRICING, UNIT, estimate} = VM;
+    document.getElementById('pricing-placeholder').hidden = !PRICING.placeholder;
+    const check = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
+    const typicalAd = estimate(25); // a quick 25-action exploration plus one render
+    document.getElementById('plans').innerHTML = PRICING.packs.map((pack) => `
+      <div class="panel plan${pack.note ? ' featured' : ''}">
+        ${pack.note ? `<span class="note">${pack.note}</span>` : ''}
+        <span class="name">${pack.name}</span>
+        <span class="amount num">${pack.credits.toLocaleString()} <small>${UNIT}</small></span>
+        <span class="price num">$${pack.price}</span>
+        <span class="ads">About ${Math.floor(pack.credits / typicalAd)} ads with a quick exploration each</span>
+        <a class="btn${pack.note ? ' btn-primary' : ''}" href="auth.html#signup">Get started</a>
+      </div>`).join('');
+    document.getElementById('how-credits').innerHTML = [
+      `${PRICING.welcomeCredits} free ${UNIT} when you confirm your email`,
+      `${PRICING.perExploreAction} per exploring action`,
+      `${PRICING.perRender} to film and render an ad`,
+      'Unused actions are never charged',
+    ].map((text) => `<span>${check}${text}</span>`).join('');
+
+    // Header hairline once the page scrolls.
+    const header = document.querySelector('header.site');
+    addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 8), {passive: true});
+
+    // Both URL forms: require a full http(s) address, then go to the workspace with it.
+    for (const form of document.querySelectorAll('form.make')) {
+      form.addEventListener('submit', (event) => {
+        const input = form.querySelector('input');
+        const error = form.nextElementSibling?.classList.contains('error') ? form.nextElementSibling : null;
+        let ok = false;
+        try { ok = ['http:', 'https:'].includes(new URL(input.value.trim()).protocol); } catch {}
+        input.setAttribute('aria-invalid', String(!ok));
+        if (error) error.hidden = ok;
+        if (!ok) { event.preventDefault(); input.focus(); }
+      });
+    }
+
+    // The hero's one motion moment: the explorer log writes itself in, in time with the ad.
+    const lines = [...document.querySelectorAll('#runlog li')];
+    const reveal = () => lines.forEach((line, i) => setTimeout(() => line.classList.add('in'), 350 + i * 650));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) lines.forEach((line) => line.classList.add('in'));
+    else reveal();
+  </script>
+</body>
+</html>

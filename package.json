@@ -22,7 +22,8 @@
     "login": "node src/explore-cli.mjs login",
     "explore": "node src/explore-cli.mjs explore",
     "test": "node --test",
-    "make-ad": "node src/explore-cli.mjs make-ad"
+    "make-ad": "node src/explore-cli.mjs make-ad",
+    "web-prototype": "node web-prototype/serve.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

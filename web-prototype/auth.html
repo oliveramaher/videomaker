@@ -1,0 +1,202 @@
+<!doctype html>
+<!-- PROTOTYPE: sign up, sign in and email verification. Nothing is sent; any 6-digit code except 000000 verifies. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Videomaker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+    .bar { display: flex; align-items: center; gap: 10px; padding: 20px 24px; }
+    .center { display: grid; place-items: start center; padding: 6vh 20px 40px; }
+    .card { width: min(400px, 100%); }
+    .card h1 { font-size: 26px; letter-spacing: -0.03em; }
+    .card .sub { margin-top: 8px; color: var(--text-2); font-size: 15px; }
+    .card form { display: grid; gap: 18px; margin-top: 28px; }
+    .card .btn-primary { width: 100%; }
+    .switch-mode { margin-top: 24px; font-size: 14px; color: var(--text-2); text-align: center; }
+    .switch-mode a { color: var(--text); }
+    .field-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .reveal { background: none; border: 0; color: var(--text-2); font: 500 13px var(--font); cursor: pointer; padding: 0; }
+    .reveal:hover { color: var(--text); }
+    .code { height: 56px; text-align: center; font: 500 26px/1 var(--mono); letter-spacing: 0.5em; padding-left: 0.5em; }
+    .resend { display: flex; justify-content: center; gap: 6px; font-size: 14px; color: var(--text-2); }
+    .linkish { background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; cursor: pointer; }
+    .linkish:disabled { color: var(--text-3); text-decoration: none; cursor: default; }
+    .mail { display: flex; gap: 12px; align-items: center; padding: 14px 16px; margin-top: 24px; font-size: 14px; color: var(--text-2); }
+    .mail svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+    .mail strong { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+    .perk { display: flex; gap: 8px; align-items: center; margin-top: 16px; font-size: 13.5px; color: var(--text-2); }
+    .perk svg { width: 15px; height: 15px; color: var(--ok); flex: none; }
+    .fine { padding: 20px; text-align: center; font-size: 12.5px; color: var(--text-3); }
+    [data-view] { display: none; }
+    body[data-mode="signup"] [data-view="signup"], body[data-mode="signin"] [data-view="signin"], body[data-mode="verify"] [data-view="verify"] { display: block; }
+  </style>
+</head>
+<body data-mode="signup">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="#ff7a1a"/><path d="M10 8.2v7.6a.6.6 0 0 0 .9.5l6-3.8a.6.6 0 0 0 0-1l-6-3.8a.6.6 0 0 0-.9.5Z" fill="#1a0b01"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3 5.5 7 5 7-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8.5"/></symbol>
+  </svg>
+
+  <div class="bar">
+    <a class="wordmark" href="index.html"><svg aria-hidden="true"><use href="#i-mark"/></svg>Videomaker</a>
+    <span class="prototype-flag">Prototype</span>
+  </div>
+
+  <main class="center">
+    <section class="card" data-view="signup" aria-labelledby="signup-title">
+      <h1 id="signup-title">Create your account</h1>
+      <p class="sub">You’ll confirm your email next, then make your first ad.</p>
+      <form id="signup-form" novalidate>
+        <div>
+          <label class="label" for="su-email">Work email</label>
+          <input class="input" id="su-email" type="email" autocomplete="email" required>
+          <p class="error" id="su-email-error" hidden>Enter an email address like name@company.com</p>
+        </div>
+        <div>
+          <div class="field-row"><label class="label" for="su-password">Password</label><button class="reveal" type="button" data-reveal="su-password">Show</button></div>
+          <input class="input" id="su-password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="su-password-hint">
+          <p class="hint" id="su-password-hint">At least 8 characters.</p>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">Create account</button>
+      </form>
+      <p class="perk" id="welcome-perk"><svg aria-hidden="true"><use href="#i-check"/></svg><span></span></p>
+      <p class="switch-mode">Already have an account? <a href="#signin">Sign in</a></p>
+    </section>
+
+    <section class="card" data-view="signin" aria-labelledby="signin-title">
+      <h1 id="signin-title">Sign in</h1>
+      <p class="sub">Welcome back.</p>
+      <form id="signin-form" novalidate>
+        <div>
+          <label class="label" for="si-email">Email</label>
+          <input class="input" id="si-email" type="email" autocomplete="email" required>
+        </div>
+        <div>
+          <div class="field-row"><label class="label" for="si-password">Password</label><button class="reveal" type="button" data-reveal="si-password">Show</button></div>
+          <input class="input" id="si-password" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="error" id="si-error" hidden>Enter your email and password.</p>
+        <button class="btn btn-primary btn-lg" type="submit">Sign in</button>
+      </form>
+      <p class="switch-mode">New here? <a href="#signup">Create an account</a></p>
+    </section>
+
+    <section class="card" data-view="verify" aria-labelledby="verify-title">
+      <h1 id="verify-title">Check your email</h1>
+      <p class="sub">Enter the 6-digit code we sent to confirm it’s you.</p>
+      <div class="panel mail"><svg aria-hidden="true"><use href="#i-mail"/></svg><span>Sent to <strong id="verify-email"></strong></span></div>
+      <form id="verify-form" novalidate>
+        <div>
+          <label class="label" for="code">Verification code</label>
+          <input class="input code num" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+          <p class="error" id="code-error" role="alert" hidden></p>
+          <p class="hint">Prototype: any 6 digits work, except 000000.</p>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">Verify email</button>
+      </form>
+      <p class="resend" style="margin-top:20px"><span>Didn’t get it?</span><button class="linkish" type="button" id="resend">Resend code</button></p>
+      <p class="switch-mode">Wrong address? <a href="#signup">Use a different email</a></p>
+    </section>
+  </main>
+
+  <p class="fine">Prototype: no email is sent and nothing is stored except your email address, in this browser tab.</p>
+
+  <script src="account.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    // Only same-site paths: no "https:", "javascript:" or protocol-relative "//host" redirects.
+    const next = params.get('next') && !/^([a-z][a-z0-9+.-]*:|\/\/|\\)/i.test(params.get('next')) ? params.get('next') : 'app.html';
+    const $ = (s) => document.querySelector(s);
+    const emailOk = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+    function show(mode) {
+      const account = VM.account();
+      if (mode === 'verify' && !account) mode = 'signup';
+      document.body.dataset.mode = mode;
+      document.title = {signup: 'Create account', signin: 'Sign in', verify: 'Verify your email'}[mode] + ' · Videomaker';
+      if (mode === 'verify') { $('#verify-email').textContent = account.email; $('#code').focus(); }
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1) || 'signup'));
+    $('#welcome-perk span').textContent = `${VM.format(VM.PRICING.welcomeCredits)} to start, once your email is confirmed.`;
+
+    for (const button of document.querySelectorAll('[data-reveal]')) {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.reveal);
+        const hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        button.textContent = hidden ? 'Hide' : 'Show';
+      });
+    }
+
+    $('#signup-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const email = $('#su-email');
+      const password = $('#su-password');
+      const badEmail = !emailOk(email.value);
+      const badPassword = password.value.length < 8;
+      email.setAttribute('aria-invalid', String(badEmail));
+      $('#su-email-error').hidden = !badEmail;
+      password.setAttribute('aria-invalid', String(badPassword));
+      $('#su-password-hint').style.color = badPassword ? 'var(--danger)' : '';
+      if (badEmail) return email.focus();
+      if (badPassword) return password.focus();
+      VM.signUp(email.value.trim());
+      password.value = ''; // the prototype never keeps passwords
+      location.hash = 'verify';
+    });
+
+    $('#signin-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const email = $('#si-email');
+      const password = $('#si-password');
+      const ok = emailOk(email.value) && password.value.length > 0;
+      $('#si-error').hidden = ok;
+      if (!ok) return;
+      const account = VM.signIn(email.value.trim());
+      password.value = '';
+      if (account.verified) location.href = next;
+      else location.hash = 'verify';
+    });
+
+    const code = $('#code');
+    code.addEventListener('input', () => {
+      code.value = code.value.replace(/\D/g, '').slice(0, 6);
+      code.removeAttribute('aria-invalid');
+      $('#code-error').hidden = true;
+    });
+    $('#verify-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const error = $('#code-error');
+      const message = code.value.length !== 6 ? 'Enter all 6 digits.'
+        : code.value === '000000' ? 'That code is wrong or has expired. Check the latest email, or resend the code.' : '';
+      code.setAttribute('aria-invalid', String(Boolean(message)));
+      error.textContent = message;
+      error.hidden = !message;
+      if (message) return code.focus();
+      VM.verify();
+      location.href = next;
+    });
+
+    // Resend: a 30-second cooldown, as a real sender would rate-limit.
+    const resend = $('#resend');
+    resend.addEventListener('click', () => {
+      let left = 30;
+      resend.disabled = true;
+      const tick = () => {
+        resend.textContent = left ? `Sent. Resend in ${left}s` : 'Resend code';
+        if (left-- > 0) setTimeout(tick, 1000); else resend.disabled = false;
+      };
+      tick();
+    });
+
+    show(location.hash.slice(1) || 'signup');
+  </script>
+</body>
+</html>

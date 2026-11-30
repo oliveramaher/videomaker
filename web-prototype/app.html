@@ -1,0 +1,534 @@
+<!doctype html>
+<!-- PROTOTYPE: the ad workspace. State is simulated in app.js with sample data from Tasklane (fixtures/demo-app). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace · Videomaker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { min-height: 100vh; }
+    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+    .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 20px; padding: 16px 12px; background: var(--bg-raised); border-right: 1px solid var(--border); }
+    .side-top { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
+    .side .btn { width: 100%; justify-content: flex-start; }
+    .side h2 { padding: 0 8px; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
+    .ads { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+    .ads a { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-s); color: var(--text-2); font-size: 14px; text-decoration: none; }
+    .ads a:hover { background: var(--surface); color: var(--text); }
+    .ads a[aria-current="page"] { background: var(--surface-2); color: var(--text); }
+    .ads .status { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
+    .ads .status.ok { background: var(--ok); }
+    .ads .status.running { background: var(--accent); }
+    .ads small { margin-left: auto; color: var(--text-3); font-size: 12px; }
+    .side-end { margin-top: auto; }
+
+    .main { min-width: 0; padding-bottom: 88px; }
+    .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 28px; background: rgba(10, 10, 11, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .crumbs { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-2); }
+    .crumbs strong { color: var(--text); font-weight: 500; }
+    .top .balance-btn { margin-left: auto; }
+    .top .end { display: flex; gap: 8px; }
+
+    .stepper { display: flex; gap: 0; margin: 28px 28px 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .stepper li { flex: 1; display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 14px; color: var(--text-3); border-left: 1px solid var(--border); }
+    .stepper li:first-child { border-left: 0; }
+    .stepper .mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-strong); font: 500 11px/1 var(--mono); flex: none; }
+    .stepper li.current { color: var(--text); background: var(--surface); }
+    .stepper li.current .mark { border-color: var(--accent); color: var(--accent); }
+    .stepper li.done { color: var(--text-2); }
+    .stepper li.done .mark { background: var(--ok); border-color: var(--ok); color: #04120b; }
+    .stepper li.done .mark span { display: none; }
+    .stepper li.done .mark::after { content: ""; width: 9px; height: 5px; border-left: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: translateY(-1px) rotate(-45deg); }
+
+    .content { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; padding: 28px; align-items: start; }
+    .work > section > h1 { font-size: 24px; letter-spacing: -0.025em; }
+    .work > section > .sub { margin-top: 6px; color: var(--text-2); font-size: 15px; }
+    .form { display: grid; gap: 24px; margin-top: 28px; max-width: 640px; }
+    .signin { display: flex; align-items: center; gap: 16px; padding: 16px; }
+    .signin .icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-2); flex: none; }
+    .signin .icon svg { width: 18px; height: 18px; }
+    .signin p { font-size: 14px; color: var(--text-2); }
+    .signin strong { display: block; font-weight: 500; color: var(--text); font-size: 15px; }
+    .signin .btn { margin-left: auto; }
+    .signin.ok .icon { color: var(--ok); border-color: rgba(62, 207, 142, 0.4); background: rgba(62, 207, 142, 0.1); }
+    .formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .format { position: relative; display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg-raised); cursor: pointer; transition: border-color 120ms ease-out, background-color 120ms ease-out; }
+    .format:hover { border-color: #3d3d44; }
+    .format input { position: absolute; opacity: 0; }
+    .format:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .format:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .format .shape { flex: none; width: 26px; height: 26px; display: grid; place-items: center; }
+    .format .shape i { display: block; border: 1.6px solid var(--text-2); border-radius: 3px; }
+    .format:has(input:checked) .shape i { border-color: var(--accent); }
+    .format strong { display: block; font-size: 14px; font-weight: 500; }
+    .format small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-2); line-height: 1.35; }
+    [data-format="landscape"] .preview .phone { aspect-ratio: 16 / 9; border-radius: 14px; padding: 6px; max-width: 100%; }
+    [data-format="square"] .preview .phone { aspect-ratio: 1 / 1; border-radius: 22px; padding: 7px; }
+    [data-format="landscape"] .preview .phone video, [data-format="landscape"] .preview .phone img, [data-format="landscape"] .preview .phone .placeholder { border-radius: 9px; }
+    [data-format="square"] .preview .phone video, [data-format="square"] .preview .phone img, [data-format="square"] .preview .phone .placeholder { border-radius: 16px; }
+    [data-format="landscape"] .phone .placeholder, [data-format="square"] .phone .placeholder { inset: 6px; }
+    .directions { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .directions legend { padding: 0; }
+    .templates { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); font: 500 13px/1 var(--font); cursor: pointer; transition: border-color 120ms ease-out, color 120ms ease-out; }
+    .chip:hover { color: var(--text); border-color: #3d3d44; }
+    .directions-text { min-height: 150px; font-size: 14.5px; line-height: 1.6; }
+    .directions-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+    .row-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .row-actions .hint { margin: 0; }
+
+    .run-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .run-head h1 { font-size: 24px; letter-spacing: -0.025em; margin-right: auto; }
+    .meter { height: 4px; margin-top: 18px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+    .meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 400ms cubic-bezier(.2, .8, .2, 1); }
+    .two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin-top: 24px; }
+    .two .panel { padding: 16px 18px; min-height: 340px; }
+    .panel h2 { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-bottom: 12px; display: flex; justify-content: space-between; }
+    .activity .log { max-height: 420px; overflow: auto; }
+    .features { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .features li { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--border); font-size: 14px; animation: rise 320ms cubic-bezier(.2, .8, .2, 1); }
+    .features li:last-child { border-bottom: 0; }
+    .features .score { margin-left: auto; }
+    .score { display: inline-flex; gap: 3px; }
+    .score i { width: 9px; height: 9px; border-radius: 2px; background: var(--border-strong); }
+    .score i.on { background: var(--accent); }
+    .empty-note { color: var(--text-3); font-size: 14px; padding: 10px 2px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+    .shots { display: grid; gap: 12px; }
+    .shot { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 14px; }
+    .shot .thumb { aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-strong); background: var(--bg-raised); }
+    .shot .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 20% 15%; }
+    .shot-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; }
+    .shot-top .feature { font-weight: 500; }
+    .shot-top .n { font: 500 12px/1 var(--mono); color: var(--text-3); }
+    .shot-controls { display: flex; align-items: center; gap: 16px; margin-top: 12px; flex-wrap: wrap; font-size: 13.5px; color: var(--text-2); }
+    .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-raised); border: 1px solid var(--border-strong); }
+    .seg label { position: relative; }
+    .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .seg span { display: block; padding: 4px 10px; border-radius: 6px; font-size: 13px; color: var(--text-2); }
+    .seg input:checked + span { background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-1); }
+    .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .seg input[value="signature"]:checked + span { color: var(--accent); }
+    .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .switch input { appearance: none; width: 30px; height: 18px; border-radius: 999px; background: var(--border-strong); position: relative; cursor: pointer; transition: background-color 140ms ease-out; margin: 0; }
+    .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #d8d8de; transition: transform 160ms cubic-bezier(.2, .8, .2, 1); }
+    .switch input:checked { background: var(--accent); }
+    .switch input:checked::after { transform: translateX(12px); background: #fff; }
+    .switch input:disabled { opacity: 0.4; cursor: not-allowed; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .render-steps { list-style: none; margin: 28px 0 0; padding: 0; max-width: 560px; display: grid; gap: 0; }
+    .render-steps li { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px; color: var(--text-3); }
+    .render-steps li.current { color: var(--text); }
+    .render-steps li.done { color: var(--text-2); }
+    .render-steps .state { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border-strong); }
+    .render-steps li.current .state { border-color: var(--accent); border-top-color: transparent; animation: spin 900ms linear infinite; }
+    .render-steps li.done .state { border-color: var(--ok); background: var(--ok); }
+    .render-steps .pct { font: 500 13px/1 var(--mono); color: var(--text-2); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 28px 0; max-width: 560px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .facts div { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .facts div:nth-child(-n+2) { border-top: 0; }
+    .facts div:nth-child(even) { border-left: 1px solid var(--border); }
+    .facts dt { font-size: 13px; color: var(--text-3); }
+    .facts dd { margin: 4px 0 0; font-size: 15px; font-weight: 500; }
+
+    .preview { position: sticky; top: 84px; }
+    .preview .label { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 13px; color: var(--text-2); }
+    .preview .phone { width: 100%; max-width: 300px; margin-inline: auto; }
+    .phone .placeholder { position: absolute; inset: 8px; border-radius: 27px; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; color: var(--text-3); font-size: 14px; background: repeating-linear-gradient(135deg, #111113 0 12px, #131315 12px 24px); }
+    .phone .placeholder svg { width: 28px; height: 28px; margin-inline: auto; }
+    .browser { border-radius: 10px; overflow: hidden; border: 1px solid var(--border-strong); background: var(--bg-raised); box-shadow: var(--shadow-2); }
+    .browser-bar { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-bottom: 1px solid var(--border); }
+    .browser-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+    .browser-bar span { margin-left: 8px; font: 400 11.5px/1 var(--mono); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .browser img { width: 100%; }
+    .preview .note { margin-top: 12px; font-size: 13px; color: var(--text-3); text-align: center; }
+    .rendering-phone .placeholder { place-content: end stretch; padding: 22px; }
+    .rendering-phone .placeholder .meter { margin: 0; }
+
+    [data-stage-section] { display: none; }
+    [data-stage="connect"] [data-stage-section~="connect"],
+    [data-stage="exploring"] [data-stage-section~="exploring"],
+    [data-stage="storyboard"] [data-stage-section~="storyboard"],
+    [data-stage="rendering"] [data-stage-section~="rendering"],
+    [data-stage="done"] [data-stage-section~="done"] { display: block; }
+
+    .account { padding: 12px; display: grid; gap: 12px; }
+    .acct-row { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13.5px; }
+    .avatar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 12px; font-weight: 600; flex: none; text-transform: uppercase; }
+    .acct-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+    .balance { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--text-2); }
+    .balance strong { font-size: 18px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
+    .account .btn { height: 34px; justify-content: center; }
+    .acct-links { display: flex; justify-content: space-between; font-size: 13px; }
+    .acct-links a, .acct-links button { color: var(--text-2); }
+    .linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; cursor: pointer; }
+    .balance-btn { cursor: pointer; }
+    .balance-btn:hover { color: var(--text); border-color: #3a3a41; }
+
+    .estimate { display: flex; align-items: center; gap: 16px; padding: 14px 16px; margin-top: 12px; max-width: 520px; }
+    .estimate strong { font-weight: 500; }
+    .estimate .hint { margin-top: 2px; }
+    .estimate .have { margin-left: auto; text-align: right; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+    .estimate .have strong { display: block; font-size: 16px; color: var(--text); }
+    .estimate.short { border-color: rgba(245, 176, 60, 0.45); }
+    .estimate.short .have strong { color: var(--warn); }
+
+    dialog.buy { width: min(560px, calc(100% - 32px)); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface); color: var(--text); box-shadow: var(--shadow-2); }
+    dialog.buy::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
+    .buy-head { display: flex; align-items: start; gap: 16px; padding: 22px 24px 0; }
+    .buy-head h2 { font-size: 20px; letter-spacing: -0.02em; }
+    .buy-head p { margin-top: 4px; color: var(--text-2); font-size: 14px; }
+    .buy-head .close { margin-left: auto; width: 32px; height: 32px; padding: 0; }
+    .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 20px 24px 0; }
+    .pack { position: relative; display: block; padding: 14px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg-raised); cursor: pointer; transition: border-color 120ms ease-out, background-color 120ms ease-out; }
+    .pack:hover { border-color: #3d3d44; }
+    .pack input { position: absolute; opacity: 0; }
+    .pack:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .pack:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pack .name { font-size: 13px; color: var(--text-2); }
+    .pack .amount { display: block; margin-top: 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .pack .price { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }
+    .pack .note { position: absolute; top: -9px; right: 10px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 600; }
+    .buy-foot { display: flex; align-items: center; gap: 12px; padding: 20px 24px 22px; }
+    .buy-foot .hint { margin: 0; }
+    .buy-foot .btn-primary { margin-left: auto; }
+    .placeholder-note { margin: 14px 24px 0; padding: 8px 12px; border-radius: var(--radius-s); background: rgba(245, 176, 60, 0.1); border: 1px solid rgba(245, 176, 60, 0.3); color: var(--warn); font-size: 12.5px; }
+    .history { margin: 18px 24px 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+    .history li { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; color: var(--text-2); }
+    .history .plus { color: var(--ok); }
+    .history-title { margin: 22px 24px 0; font-size: 13px; color: var(--text-3); font-weight: 500; letter-spacing: 0; }
+    .bought { display: flex; gap: 10px; align-items: center; padding: 12px 24px 0; color: var(--ok); font-size: 14px; }
+    .bought svg { width: 18px; height: 18px; }
+
+    .proto-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: rgba(27, 27, 30, 0.96); border: 1px solid var(--border-strong); box-shadow: var(--shadow-2); font-size: 12.5px; color: var(--text-2); }
+    .proto-bar .seg span { font-size: 12.5px; padding: 4px 9px; }
+
+    @media (max-width: 1100px) {
+      .content { grid-template-columns: 1fr; }
+      .preview { position: static; }
+      .preview .phone { max-width: 220px; }
+    }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+      .side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
+      .side > div:not(.side-top), .side-end { display: none; }
+      .side .btn { width: auto; margin-left: auto; }
+      .stepper { margin: 20px 16px 0; }
+      .stepper li { padding: 10px; font-size: 0; justify-content: center; }
+      .stepper li.current { font-size: 13px; }
+      .content { padding: 20px 16px; }
+      .top { padding: 0 16px; }
+      .crumbs > span { display: none; }
+      .crumbs strong, .pill { white-space: nowrap; }
+      .top .end { display: none; }
+      .two, .pair { grid-template-columns: 1fr; }
+      .signin { flex-wrap: wrap; }
+      .signin p { flex: 1 1 200px; }
+      .signin .btn { margin-left: 0; width: 100%; }
+      .estimate { flex-wrap: wrap; }
+      .packs { grid-template-columns: 1fr; }
+      .formats { grid-template-columns: 1fr; }
+      .shot { grid-template-columns: 1fr; }
+      .shot .thumb { aspect-ratio: 16 / 7; }
+      .proto-bar { left: 8px; right: 8px; transform: none; overflow-x: auto; }
+      .proto-bar > span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="#ff7a1a"/><path d="M10 8.2v7.6a.6.6 0 0 0 .9.5l6-3.8a.6.6 0 0 0 0-1l-6-3.8a.6.6 0 0 0-.9.5Z" fill="#1a0b01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-key" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12.5" r="3.5"/><path d="m9.5 10 6-6M13.5 6l2 2M12 7.5l1.5 1.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="4" width="8" height="8" rx="1.5"/></symbol>
+  </svg>
+
+  <div class="shell">
+    <aside class="side" aria-label="Ads">
+      <div class="side-top">
+        <a class="wordmark" href="index.html"><svg aria-hidden="true"><use href="#i-mark"/></svg>Videomaker</a>
+        <span class="prototype-flag">Prototype</span>
+      </div>
+      <button class="btn" type="button" id="new-ad"><svg aria-hidden="true"><use href="#i-plus"/></svg>New ad</button>
+      <div>
+        <h2>Ads</h2>
+        <ul class="ads">
+          <li><a href="#" aria-current="page"><span class="status" id="side-status"></span><span id="side-name">Tasklane launch</span></a></li>
+          <li><a href="#"><span class="status"></span>Tasklane insights<small>Draft</small></a></li>
+        </ul>
+      </div>
+      <div class="side-end panel account">
+        <div class="acct-row"><span class="avatar" id="avatar"></span><span class="acct-email" id="acct-email"></span></div>
+        <div class="balance"><span>Balance</span><strong class="num" id="balance"></strong></div>
+        <button class="btn" type="button" data-buy>Buy credits</button>
+        <div class="acct-links"><a href="index.html">Back to site</a><button class="linkish" type="button" id="sign-out">Sign out</button></div>
+      </div>
+    </aside>
+
+    <div class="main" id="main" data-stage="connect">
+      <div class="top">
+        <nav class="crumbs" aria-label="Breadcrumb"><span>Ads</span><span aria-hidden="true">/</span><strong id="crumb-name">Tasklane launch</strong></nav>
+        <span class="pill" id="status-pill"><span class="dot"></span><span>Not started</span></span>
+        <button class="pill balance-btn num" type="button" data-buy id="balance-pill" aria-label="Credit balance, buy more"></button>
+        <div class="end">
+          <a class="btn" id="download" href="assets/tasklane-ad.mp4" download="tasklane-ad.mp4" aria-disabled="true"><svg aria-hidden="true"><use href="#i-down"/></svg>Download MP4</a>
+        </div>
+      </div>
+
+      <ol class="stepper" id="stepper" aria-label="Progress">
+        <li data-step="connect"><span class="mark"><span>1</span></span>Connect</li>
+        <li data-step="exploring"><span class="mark"><span>2</span></span>Explore</li>
+        <li data-step="storyboard"><span class="mark"><span>3</span></span>Storyboard</li>
+        <li data-step="rendering"><span class="mark"><span>4</span></span>Render</li>
+      </ol>
+
+      <div class="content">
+        <div class="work">
+          <section data-stage-section="connect" aria-labelledby="connect-title">
+            <h1 id="connect-title">Set up the ad</h1>
+            <p class="sub">Tell us where your app lives and sign in once. The agent explores it next.</p>
+            <form class="form" id="connect-form" novalidate>
+              <div>
+                <label class="label" for="app-url">App URL</label>
+                <input class="input" id="app-url" type="url" inputmode="url" placeholder="https://app.yourstartup.com" autocomplete="url">
+                <p class="error" id="url-error" hidden>Enter the full address, starting with https://</p>
+              </div>
+              <div class="panel signin" id="signin">
+                <span class="icon"><svg aria-hidden="true"><use href="#i-key"/></svg></span>
+                <p><strong id="signin-title">Sign in to your app</strong><span id="signin-text">A browser window opens on your app. Sign in as you normally would; only the saved session is kept, never your password.</span></p>
+                <button class="btn" type="button" id="signin-btn">Open sign-in window</button>
+              </div>
+              <fieldset class="directions">
+                <legend class="label">Directions <span style="color:var(--text-3);font-weight:400">Optional</span></legend>
+                <p class="hint" style="margin:-2px 0 12px">Describe what the ad should show, in your own words. Step-by-step paths work best: where to go, what to click, and the moment to highlight.</p>
+                <div class="templates" role="group" aria-label="Start from an example">
+                  <button class="chip" type="button" data-template="feature">Show one feature</button>
+                  <button class="chip" type="button" data-template="path">Follow a path</button>
+                  <button class="chip" type="button" data-template="audience">Focus and audience</button>
+                </div>
+                <label class="visually-hidden" for="brief">Directions for the agent</label>
+                <textarea class="textarea directions-text" id="brief" rows="6" placeholder="e.g.&#10;1. Open the Website relaunch project&#10;2. Click “Plan with AI” and wait for the suggestions&#10;3. Highlight the suggestions, then add them to the board"></textarea>
+                <div class="directions-foot">
+                  <span class="hint" id="steps-found" style="margin:0"></span>
+                  <div class="seg" role="radiogroup" aria-label="How closely to follow the directions">
+                    <label><input type="radio" name="scope" value="guided" checked><span>Also look for other good moments</span></label>
+                    <label><input type="radio" name="scope" value="strict"><span>Only film what I describe</span></label>
+                  </div>
+                </div>
+              </fieldset>
+              <div>
+                <span class="label" id="format-label">Format</span>
+                <div class="formats" role="radiogroup" aria-labelledby="format-label">
+                  <label class="format"><input type="radio" name="format" value="vertical" checked><span class="shape" aria-hidden="true"><i style="width:13px;height:22px"></i></span><span><strong>Vertical 9:16</strong><small>Reels, Shorts, TikTok</small></span></label>
+                  <label class="format"><input type="radio" name="format" value="landscape"><span class="shape" aria-hidden="true"><i style="width:24px;height:14px"></i></span><span><strong>Landscape 16:9</strong><small>YouTube, websites, demos</small></span></label>
+                  <label class="format"><input type="radio" name="format" value="square"><span class="shape" aria-hidden="true"><i style="width:19px;height:19px"></i></span><span><strong>Square 1:1</strong><small>Feeds, LinkedIn</small></span></label>
+                </div>
+                <p class="hint">You can render the same storyboard in another format later without exploring again.</p>
+              </div>
+              <div>
+                <label class="label" for="budget">Exploration budget</label>
+                <select class="select" id="budget" style="max-width:320px">
+                  <option value="25">25 actions · quick</option>
+                  <option value="40" selected>40 actions · recommended</option>
+                  <option value="60">60 actions · thorough</option>
+                </select>
+                <p class="hint">Each action is one AI request. The product map it builds is saved, so later ads can skip exploring.</p>
+                <div class="panel estimate" id="estimate" aria-live="polite">
+                  <div><strong id="est-total"></strong><p class="hint" id="est-detail"></p></div>
+                  <div class="have">You have<strong class="num" id="est-have"></strong></div>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-primary btn-lg" type="submit" id="start">Start exploring</button>
+                <p class="hint" id="start-hint">Sign in to your app to continue.</p>
+                <button class="btn" type="button" data-buy id="start-buy" hidden>Buy credits</button>
+              </div>
+            </form>
+          </section>
+
+          <section data-stage-section="exploring" aria-labelledby="explore-title">
+            <div class="run-head">
+              <h1 id="explore-title">Exploring <span id="explore-host">tasklane</span></h1>
+              <span class="num" style="color:var(--text-2);font-size:14px" id="action-count">Action 0 of 40</span>
+              <button class="btn btn-ghost" type="button" id="stop"><svg aria-hidden="true"><use href="#i-stop"/></svg>Stop and use what’s found</button>
+            </div>
+            <div class="meter" aria-hidden="true"><span id="explore-meter"></span></div>
+            <div class="two">
+              <div class="panel activity">
+                <h2><span>Activity</span><span class="num" id="elapsed">00:00</span></h2>
+                <ul class="log" id="explore-log" aria-live="polite"></ul>
+              </div>
+              <div class="panel">
+                <h2><span>Features found</span><span class="num" id="feature-count">0</span></h2>
+                <ul class="features" id="features"><li class="empty-note" id="features-empty" style="animation:none;border:0">Features appear here as the agent tries them.</li></ul>
+              </div>
+            </div>
+          </section>
+
+          <section data-stage-section="storyboard" aria-labelledby="story-title">
+            <h1 id="story-title">Review the storyboard</h1>
+            <p class="sub">Edit anything. Nothing is filmed until you continue.</p>
+            <form class="form" id="story-form" style="max-width:720px">
+              <div>
+                <label class="label" for="headline">Opening headline</label>
+                <input class="input" id="headline" value="Your next steps, *planned by AI.*">
+                <p class="hint">Wrap a word in *asterisks* to show it in your brand color.</p>
+              </div>
+              <div>
+                <span class="label" id="shots-label">Shots</span>
+                <div class="shots" role="group" aria-labelledby="shots-label">
+                  <div class="panel shot">
+                    <div class="thumb"><img src="assets/explore-ai.jpg" alt=""></div>
+                    <div>
+                      <div class="shot-top"><span class="n">1</span><span class="feature">Plan next steps with AI</span></div>
+                      <label class="visually-hidden" for="cap-1">Caption for shot 1</label>
+                      <input class="input" id="cap-1" value="Tap *Plan with AI*">
+                      <div class="shot-controls">
+                        <div class="seg" role="radiogroup" aria-label="Shot 1 role">
+                          <label><input type="radio" name="role-1" value="signature" checked><span>Signature</span></label>
+                          <label><input type="radio" name="role-1" value="supporting"><span>Supporting</span></label>
+                        </div>
+                        <label class="switch"><input type="checkbox" name="lift" checked>Lift the result</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="panel shot">
+                    <div class="thumb"><img src="assets/explore-board.jpg" alt=""></div>
+                    <div>
+                      <div class="shot-top"><span class="n">2</span><span class="feature">Add AI suggestions to the board</span></div>
+                      <label class="visually-hidden" for="cap-2">Caption for shot 2</label>
+                      <input class="input" id="cap-2" value="Add them in *one click*">
+                      <div class="shot-controls">
+                        <div class="seg" role="radiogroup" aria-label="Shot 2 role">
+                          <label><input type="radio" name="role-2" value="signature"><span>Signature</span></label>
+                          <label><input type="radio" name="role-2" value="supporting" checked><span>Supporting</span></label>
+                        </div>
+                        <label class="switch"><input type="checkbox" name="lift">Lift the result</label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="hint">One shot is the signature: it gets the close push-in and the sparkle. At most two shots lift their result.</p>
+              </div>
+              <div class="pair">
+                <div>
+                  <label class="label" for="tagline">End card line</label>
+                  <input class="input" id="tagline" value="Plan less. *Ship more.*">
+                </div>
+                <div>
+                  <label class="label" for="cta">Button text</label>
+                  <input class="input" id="cta" value="Try Tasklane free">
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-primary btn-lg" type="submit">Film and render</button>
+                <button class="btn btn-lg" type="button" id="rewrite">Write a new storyboard</button>
+              </div>
+            </form>
+          </section>
+
+          <section data-stage-section="rendering" aria-labelledby="render-title">
+            <h1 id="render-title">Making your ad</h1>
+            <p class="sub">Replaying each shot in your app, then cutting the vertical edit.</p>
+            <ol class="render-steps" id="render-steps">
+              <li data-r="film"><span class="state"></span><span>Filming 2 shots</span><span class="pct"></span></li>
+              <li data-r="prepare"><span class="state"></span><span>Preparing the take</span><span class="pct"></span></li>
+              <li data-r="render"><span class="state"></span><span>Rendering <span class="num" id="render-size">1080 × 1920</span></span><span class="pct num" id="render-pct"></span></li>
+            </ol>
+          </section>
+
+          <section data-stage-section="done" aria-labelledby="done-title">
+            <h1 id="done-title">Your ad is ready</h1>
+            <p class="sub">Sample result from the Tasklane demo app.</p>
+            <dl class="facts">
+              <div><dt>Length</dt><dd class="num">14.9 s</dd></div>
+              <div><dt>Size</dt><dd class="num" id="out-size">1080 × 1920</dd></div>
+              <div><dt>Shots</dt><dd>2 · from 4 features found</dd></div>
+              <div><dt>File</dt><dd id="out-file">tasklane-ad-vertical.mp4</dd></div>
+              <div><dt>Credits used</dt><dd class="num" id="used"></dd></div>
+              <div><dt>Balance</dt><dd class="num" id="done-balance"></dd></div>
+            </dl>
+            <div class="row-actions">
+              <a class="btn btn-primary btn-lg" href="assets/tasklane-ad.mp4" download="tasklane-ad.mp4"><svg aria-hidden="true"><use href="#i-down"/></svg>Download MP4</a>
+              <button class="btn btn-lg" type="button" id="edit-story">Edit storyboard</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="preview" aria-label="Preview">
+          <div data-stage-section="connect">
+            <div class="label"><span>Preview</span></div>
+            <div class="phone"><div class="placeholder"><svg aria-hidden="true"><use href="#i-film"/></svg>Your ad appears here once it’s rendered.</div></div>
+          </div>
+          <div data-stage-section="exploring">
+            <div class="label"><span>What the agent sees</span><span>Sample</span></div>
+            <div class="browser">
+              <div class="browser-bar"><i></i><i></i><i></i><span id="browser-url">tasklane.test/app</span></div>
+              <img id="agent-view" src="assets/explore-board.jpg" alt="The page the agent is currently looking at, with clickable elements numbered">
+            </div>
+            <p class="note">Numbered boxes mark everything it can click.</p>
+          </div>
+          <div data-stage-section="storyboard">
+            <div class="label"><span>Preview</span><span>Last render</span></div>
+            <div class="phone"><img src="assets/tasklane-ad-poster.jpg" alt="Frame from the last render"></div>
+            <p class="note">Updates after you film and render.</p>
+          </div>
+          <div data-stage-section="rendering">
+            <div class="label"><span>Preview</span></div>
+            <div class="phone rendering-phone"><div class="placeholder"><div class="meter"><span id="render-meter"></span></div></div></div>
+          </div>
+          <div data-stage-section="done">
+            <div class="label"><span>Preview</span><span class="num">0:15</span></div>
+            <div class="phone"><video id="final-video" src="assets/tasklane-ad.mp4" poster="assets/tasklane-ad-poster.jpg" controls muted loop playsinline aria-label="Your finished ad"></video></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="buy" id="buy" aria-labelledby="buy-title">
+    <form method="dialog" id="buy-form">
+      <div class="buy-head">
+        <div><h2 id="buy-title">Buy credits</h2><p id="buy-sub"></p></div>
+        <button class="btn btn-ghost close" value="cancel" aria-label="Close" formnovalidate><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="placeholder-note" id="placeholder-note">Placeholder prices. Set real ones in web-prototype/account.js.</p>
+      <div class="packs" id="packs" role="radiogroup" aria-label="Credit packs"></div>
+      <p class="bought" id="bought" hidden><svg aria-hidden="true"><use href="#i-check"/></svg><span></span></p>
+      <h3 class="history-title">Recent activity</h3>
+      <ul class="history" id="history"></ul>
+      <div class="buy-foot">
+        <p class="hint">Prototype: no payment is taken. The real product would open a hosted checkout.</p>
+        <button class="btn btn-primary" type="button" id="checkout">Continue to checkout</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="proto-bar" role="group" aria-label="Prototype controls">
+    <span>Prototype · jump to</span>
+    <div class="seg" id="proto-stages">
+      <label><input type="radio" name="proto" value="connect" checked><span>Connect</span></label>
+      <label><input type="radio" name="proto" value="exploring"><span>Exploring</span></label>
+      <label><input type="radio" name="proto" value="storyboard"><span>Storyboard</span></label>
+      <label><input type="radio" name="proto" value="rendering"><span>Rendering</span></label>
+      <label><input type="radio" name="proto" value="done"><span>Done</span></label>
+    </div>
+  </div>
+
+  <script src="account.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
